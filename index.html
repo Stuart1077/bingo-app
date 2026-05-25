@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f14;
+    --surface: #1a1a24;
+    --card-bg: #141420;
+    --border: rgba(255,255,255,0.07);
+    --green: #22c55e;
+    --green-dark: #16a34a;
+    --green-glow: rgba(34,197,94,0.25);
+    --gold: #f5c518;
+    --called-text: #0a1f0f;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 3rem;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    letter-spacing: 0.12em;
+    color: var(--gold);
+    line-height: 1;
+    text-align: center;
+    margin-bottom: 0.2rem;
+  }
+
+  .subtitle {
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .display-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem 2.5rem;
+    text-align: center;
+    min-width: 280px;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .display-area::before {
+    content: '';
+    position: absolute;
+    top: -40px; left: 50%; transform: translateX(-50%);
+    width: 140px; height: 80px;
+    background: var(--green-glow);
+    border-radius: 50%;
+    filter: blur(30px);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  .display-area.lit::before { opacity: 1; }
+
+  .called-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .big-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 15vw, 9rem);
+    line-height: 1;
+    color: var(--text);
+    transition: all 0.3s;
+    min-height: 1em;
+  }
+
+  .big-number.flash {
+    color: var(--green);
+    transform: scale(1.08);
+  }
+
+  .count-line {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+    min-height: 1.2em;
+    letter-spacing: 0.05em;
+  }
+
+  .count-line span {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .btn-next {
+    background: var(--green);
+    color: var(--called-text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    border: none;
+    border-radius: 14px;
+    padding: 0.9rem 3rem;
+    cursor: pointer;
+    width: 100%;
+    max-width: 280px;
+    margin-bottom: 1.5rem;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 4px 20px var(--green-glow);
+  }
+
+  .btn-next:hover { background: #30d96c; box-shadow: 0 6px 28px rgba(34,197,94,0.4); }
+  .btn-next:active { transform: scale(0.97); }
+  .btn-next:disabled {
+    background: #2a2a3a;
+    color: var(--muted);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .card-wrapper {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem 1rem;
+    width: 100%;
+    max-width: 620px;
+    margin-bottom: 1.25rem;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0 0.25rem;
+  }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+  }
+
+  .called-count {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .called-count em {
+    font-style: normal;
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: clamp(0.6rem, 2vw, 0.82rem);
+    font-weight: 500;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    transition: background 0.25s, color 0.25s, transform 0.2s, border-color 0.25s;
+    cursor: default;
+    user-select: none;
+  }
+
+  .cell.called {
+    background: var(--green);
+    color: var(--called-text);
+    border-color: var(--green);
+    font-weight: 700;
+    transform: scale(1.05);
+  }
+
+  .cell.last-called {
+    background: var(--gold);
+    color: #1a0f00;
+    border-color: var(--gold);
+    box-shadow: 0 0 14px rgba(245,197,24,0.5);
+    transform: scale(1.12);
+    z-index: 1;
+    position: relative;
+  }
+
+  .btn-clear {
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 0.65rem 2rem;
+    cursor: pointer;
+    width: 100%;
+    max-width: 280px;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+
+  .btn-clear:hover {
+    color: var(--text);
+    border-color: rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.04);
+  }
+
+  .btn-clear:active { transform: scale(0.98); }
+
+  .game-over-banner {
+    background: linear-gradient(135deg, #1a1400, #2a2000);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 0.8rem 1.5rem;
+    text-align: center;
+    max-width: 280px;
+    width: 100%;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+
+  .game-over-banner.show { display: block; }
+
+  .game-over-banner p {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+  }
+
+  .game-over-banner small {
+    font-size: 0.75rem;
+    color: #a08020;
+    letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+
+<h1>BINGO</h1>
+<p class="subtitle">Numbers 1 – 90</p>
+
+<div class="display-area" id="displayArea">
+  <div class="called-label">Current Number</div>
+  <div class="big-number" id="bigNumber">—</div>
+  <div class="count-line" id="countLine">Press the button to start</div>
+</div>
+
+<button class="btn-next" id="btnNext" onclick="drawNumber()">Draw Next Number</button>
+
+<div class="game-over-banner" id="gameOverBanner">
+  <p>All 90 Numbers Called!</p>
+  <small>Clear the board for a new game</small>
+</div>
+
+<div class="card-wrapper">
+  <div class="card-header">
+    <span class="card-title">Called Numbers Board</span>
+    <span class="called-count"><em id="calledCountNum">0</em> / 90 called</span>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<button class="btn-clear" onclick="clearGame()">↺ &nbsp;Clear Board — New Game</button>
+
+<script>
+  const grid = document.getElementById('grid');
+  const bigNumber = document.getElementById('bigNumber');
+  const countLine = document.getElementById('countLine');
+  const displayArea = document.getElementById('displayArea');
+  const btnNext = document.getElementById('btnNext');
+  const gameOverBanner = document.getElementById('gameOverBanner');
+  const calledCountNum = document.getElementById('calledCountNum');
+
+  let remaining = [];
+  let calledNumbers = new Set();
+  let lastCalled = null;
+  let cells = {};
+
+  function buildGrid() {
+    grid.innerHTML = '';
+    cells = {};
+    for (let n = 1; n <= 90; n++) {
+      const div = document.createElement('div');
+      div.className = 'cell';
+      div.id = 'cell-' + n;
+      div.textContent = n;
+      grid.appendChild(div);
+      cells[n] = div;
+    }
+  }
+
+  function initGame() {
+    remaining = Array.from({length: 90}, (_, i) => i + 1);
+    calledNumbers.clear();
+    lastCalled = null;
+    bigNumber.textContent = '—';
+    bigNumber.classList.remove('flash');
+    countLine.textContent = 'Press the button to start';
+    displayArea.classList.remove('lit');
+    btnNext.disabled = false;
+    gameOverBanner.classList.remove('show');
+    calledCountNum.textContent = '0';
+    buildGrid();
+  }
+
+  function drawNumber() {
+    if (remaining.length === 0) return;
+
+    const idx = Math.floor(Math.random() * remaining.length);
+    const num = remaining.splice(idx, 1)[0];
+    calledNumbers.add(num);
+
+    if (lastCalled !== null) {
+      cells[lastCalled].classList.remove('last-called');
+      cells[lastCalled].classList.add('called');
+    }
+
+    lastCalled = num;
+    cells[num].classList.add('last-called');
+    calledCountNum.textContent = calledNumbers.size;
+
+    bigNumber.classList.remove('flash');
+    void bigNumber.offsetWidth;
+    bigNumber.textContent = num;
+    bigNumber.classList.add('flash');
+    displayArea.classList.add('lit');
+
+    const total = calledNumbers.size;
+    const left = remaining.length;
+    countLine.innerHTML = `<span>${total}</span> called &nbsp;·&nbsp; ${left} remaining`;
+
+    if (remaining.length === 0) {
+      btnNext.disabled = true;
+      gameOverBanner.classList.add('show');
+    }
+  }
+
+  function clearGame() {
+    initGame();
+  }
+
+  initGame();
+</script>
+</body>
+</html>
